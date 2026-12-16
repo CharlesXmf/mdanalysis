@@ -1996,6 +1996,9 @@ class Masses(AtomAttr):
            Superfluous kwargs were removed.
         .. versionchanged:: 2.5.0
            Added calculation for any `compound` type
+        .. versionchanged:: 2.12.0
+           Per-compound values now broadcast correctly for any number of
+           compounds (Issue #5600)
         """
         atomgroup = group.atoms
         eig_vals = atomgroup.gyration_moments(
@@ -2004,7 +2007,10 @@ class Masses(AtomAttr):
         if len(eig_vals.shape) > 1:
             shape = (
                 27.0
-                * np.prod(eig_vals - np.mean(eig_vals, axis=1), axis=1)
+                * np.prod(
+                    eig_vals - np.mean(eig_vals, axis=1, keepdims=True),
+                    axis=1,
+                )
                 / np.power(np.sum(eig_vals, axis=1), 3)
             )
         else:
@@ -2048,6 +2054,9 @@ class Masses(AtomAttr):
            is deprecated and will be removed in version 3.0.
         .. versionchanged:: 2.5.0
            Added calculation for any `compound` type
+        .. versionchanged:: 2.12.0
+           Per-compound values now broadcast correctly for any number of
+           compounds (Issue #5600)
         """
         atomgroup = group.atoms
         eig_vals = atomgroup.gyration_moments(
@@ -2055,7 +2064,10 @@ class Masses(AtomAttr):
         )
         if len(eig_vals.shape) > 1:
             shape = (3.0 / 2.0) * (
-                np.sum((eig_vals - np.mean(eig_vals, axis=1)) ** 2, axis=1)
+                np.sum(
+                    (eig_vals - np.mean(eig_vals, axis=1, keepdims=True)) ** 2,
+                    axis=1,
+                )
                 / np.sum(eig_vals, axis=1) ** 2
             )
         else:

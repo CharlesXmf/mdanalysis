@@ -1152,8 +1152,8 @@ class TestUnwrapFlag(object):
                 [-721.50785456, -91.32156884, 6509.31735029],
             ]
         ),
-        "asphericity": np.array([0.135, 0.047, 0.094]),
-        "shape_parameter": np.array([-0.112, -0.004, 0.02]),
+        "asphericity": np.array([0.109, 0.051, 0.126]),
+        "shape_parameter": np.array([-0.072, 0.01, 0.063]),
     }
 
     ref_Unwrap_residues = {
@@ -1180,8 +1180,8 @@ class TestUnwrapFlag(object):
                 [2925.883, 3354.832, 8989.946],
             ]
         ),
-        "asphericity": np.array([0.61, 0.701, 0.381]),
-        "shape_parameter": np.array([-0.461, 0.35, 0.311]),
+        "asphericity": np.array([0.115, 0.627, 0.337]),
+        "shape_parameter": np.array([-0.057, 0.928, 0.332]),
     }
 
     ref_noUnwrap = {
@@ -1245,6 +1245,28 @@ class TestUnwrapFlag(object):
             # We test unwrap=False as the default behavior
             result = method(compound="residues")
         assert_almost_equal(result, ref[method_name], self.prec)
+
+    @pytest.mark.parametrize("n_residues", (2, 3, 4))
+    @pytest.mark.parametrize("unwrap", (False, True))
+    @pytest.mark.parametrize(
+        "method_name", ("asphericity", "shape_parameter")
+    )
+    def test_compound_matches_per_residue(
+        self, n_residues, unwrap, method_name
+    ):
+        universe = mda.Universe(TRZ_psf, TRZ)
+        residues = universe.residues[:n_residues]
+        residues.wrap(inplace=True)
+        compound_result = getattr(residues.atoms, method_name)(
+            compound="residues", unwrap=unwrap
+        )
+        per_compound = np.array(
+            [
+                getattr(residue.atoms, method_name)(unwrap=unwrap)
+                for residue in residues
+            ]
+        )
+        assert_almost_equal(compound_result, per_compound, self.prec)
 
     @pytest.mark.parametrize(
         "unwrap, ref", ((True, ref_Unwrap), (False, ref_noUnwrap))
