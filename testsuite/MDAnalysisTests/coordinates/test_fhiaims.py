@@ -203,6 +203,38 @@ class TestFHIAIMSReader(object):
         with pytest.raises(ValueError, match="Non-conforming line"):
             u = mda.Universe(bad_input_wrong_input_line, format="FHIAIMS")
 
+    def test_nonconforming_line_includes_filename(self, tmpdir):
+        from MDAnalysis.coordinates.FHIAIMS import FHIAIMSReader
+
+        filename = str(tmpdir.join("bad.in"))
+        with open(filename, "w") as fh:
+            fh.write("atom 0.0 0.0 0.0 H\nfoo 1 2 3\n")
+        with pytest.raises(ValueError) as exc:
+            FHIAIMSReader(filename)
+        msg = str(exc.value)
+        assert "Non-conforming line: (foo 1 2 3) in FHI-AIMS input file" in msg
+        assert filename in msg
+
+    def test_velocity_must_follow_atom_includes_filename(self, tmpdir):
+        from MDAnalysis.coordinates.FHIAIMS import FHIAIMSReader
+
+        filename = str(tmpdir.join("bad.in"))
+        with open(filename, "w") as fh:
+            fh.write(
+                "atom 0.1 0.1 0.1 H\n"
+                "atom 0.2 0.2 0.2 H\n"
+                "velocity 0.1 0.1 0.1\n"
+                "velocity 0.1 0.1 0.1\n"
+            )
+        with pytest.raises(ValueError) as exc:
+            FHIAIMSReader(filename)
+        msg = str(exc.value)
+        assert (
+            "Non-conforming line (velocity must follow atom): "
+            "(velocity 0.1 0.1 0.1) in FHI-AIMS input file"
+        ) in msg
+        assert filename in msg
+
     def test_good_input_with_velocity(self, good_input_with_velocity):
         u = mda.Universe(good_input_with_velocity, format="FHIAIMS")
         assert_almost_equal(
